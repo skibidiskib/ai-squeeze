@@ -1,0 +1,48 @@
+{
+  "name": "ai-squeeze",
+  "version": "1.0.0",
+  "description": "Compress verbose CLI output for AI coding assistants. Saves 90%+ tokens on build errors, test results, and logs.",
+  "main": "dist/index.js",
+  "bin": {
+    "squeeze": "dist/index.js",
+    "ai-squeeze": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "prepublishOnly": "tsc"
+  },
+  "keywords": [
+    "ai",
+    "claude",
+    "cursor",
+    "copilot",
+    "tokens",
+    "context-window",
+    "compress",
+    "cli",
+    "developer-tools",
+    "claude-code"
+  ],
+  "author": "skibidiskib",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skibidiskib/ai-squeeze.git"
+  },
+  "homepage": "https://github.com/skibidiskib/ai-squeeze#readme",
+  "bugs": {
+    "url": "https://github.com/skibidiskib/ai-squeeze/issues"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}
