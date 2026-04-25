@@ -4,6 +4,8 @@ import { spawnSync } from 'child_process';
 import { squeeze, stripAnsi } from './squeeze';
 
 const CHARS_PER_TOKEN = 4;
+const STDIN_MAX_BYTES = 100 * 1024 * 1024;  // 100 MB hard cap
+const STDIN_FIRST_CHUNK_TIMEOUT_MS = 60_000; // abort if stdin is silent for 60 s before producing any data
 
 function printUsage(): void {
   console.log(`
@@ -51,14 +53,41 @@ function formatStats(
 }
 
 async function readStdin(): Promise<string> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let data = '';
+    let bytes = 0;
+    let truncated = false;
     process.stdin.setEncoding('utf-8');
+
+    // Only guard the period before the first chunk. Once data starts flowing
+    // we trust the upstream — a slow tsc/build can be silent for minutes
+    // between block-buffered flushes, which is normal.
+    const firstChunkTimer = setTimeout(() => {
+      process.stdin.removeAllListeners();
+      reject(new Error(`stdin silent for ${STDIN_FIRST_CHUNK_TIMEOUT_MS / 1000}s — aborting`));
+    }, STDIN_FIRST_CHUNK_TIMEOUT_MS);
+
     process.stdin.on('data', (chunk: string) => {
+      clearTimeout(firstChunkTimer);
+      if (truncated) return;
+      bytes += Buffer.byteLength(chunk, 'utf8');
+      if (bytes > STDIN_MAX_BYTES) {
+        truncated = true;
+        process.stdin.removeAllListeners('data');
+        process.stdin.pause();
+        process.stderr.write(`squeeze: input exceeded ${STDIN_MAX_BYTES} bytes — truncating\n`);
+        resolve(data);
+        return;
+      }
       data += chunk;
     });
     process.stdin.on('end', () => {
+      clearTimeout(firstChunkTimer);
       resolve(data);
+    });
+    process.stdin.on('error', (err: Error) => {
+      clearTimeout(firstChunkTimer);
+      reject(err);
     });
   });
 }
